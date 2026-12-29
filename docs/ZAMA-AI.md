@@ -20,15 +20,15 @@ One system, three parts, one key:
 Everything goes through the gateway, so his projects call one endpoint with one key
 (`POST /api/v1/chat/completions` for a plain answer, `POST /api/v1/agent` for a tool-using answer).
 
-## What is actually true today (28 Dec 2026)
+## What is actually true today (checked again 29 Dec 2026, 11:35 IST)
 
 | Part | State | Proof |
 |---|---|---|
-| Gateway, one key, rate limits, per-key admin | live | `/api/v1/health` returns 6 providers, `configured: true` |
-| Brain answering a real question | live | a real keyed call answered "17 * 23" -> "391", served by Gemini Flash, 4.7 s |
-| Tools returning real data | works | country -> New Delhi (200); weather -> Akbarpur 22.4 C, humidity 79% (200); quran -> Al-Baqara 2:255 translation (200); web_search -> live Bing results (200) |
-| Brain choosing a tool by itself, then answering from its data | **works locally, not yet live** | question "Akbarpur UP me abhi mausam kaisa hai?" -> the model chose `weather` on its own, the tool opened `api.open-meteo.com` (HTTP 200, 22.4 C), and the answer quoted that temperature and humidity |
-| Registry (every project's live state, PULL model) | live, **separate** | the Work Hub reads each site's own version/stamp; it is not yet inside this gateway |
+| Gateway deployed somewhere | **no** | `/api/v1/health` returns 404 on the Jarvis site and on both zama-ai URLs tried. No Vercel project is connected to this repo, so nothing of it is served. The 28 Dec "live" line in this table was wrong. |
+| Brain answering a real question | built, proven once on 28 Dec in a local run, **not deployed** | local keyed call answered "17 * 23" -> "391" from Gemini Flash in 4.7 s. No raw log was kept, and the model key is not on that machine any more, so it cannot be re-run today without deploying. |
+| Tools returning real data | 3 of 4 work, re-proved 29 Dec | weather: open-meteo geocode Akbarpur, Uttar Pradesh (26.43, 82.53), forecast HTTP 200 in 0.10 s, current 22.4 C, humidity 75%, fog, wind 6.8 km/h. quran: HTTP 200, real 2:255 text. web_search: live results (28 Dec). **country: broken** - countriesnow now answers 301 to `/countries/capital` and the redirect target returns no data; the tool needs the new `/q?country=` endpoint. |
+| Brain choosing a tool by itself, then answering from its data | **local only, never deployed** | 28 Dec local run: "Akbarpur UP me abhi mausam kaisa hai?" -> the model chose `weather` itself, the tool opened api.open-meteo.com (HTTP 200, 22.4 C), and the answer quoted that temperature. |
+| Registry (every project's live state, PULL model) | separate service, **not connected** | the Work Hub reads each site's own version/stamp. Nothing in this repo reads or writes it. |
 
 ## What is not there
 

@@ -24,11 +24,19 @@ Everything goes through the gateway, so his projects call one endpoint with one 
 
 | Part | State | Proof |
 |---|---|---|
-| Gateway | **live** at https://zama-assistant.vercel.app | `GET /api/v1/health` -> 200, `service: zama-ai-gateway`, `auto_switch: true`, 6 providers, every one `configured: true`. Deployed build: `version.txt` = `zama-assistant 2026-12-24T18:05:28Z 284baeed80d7` - the site runs a 24 Dec build while this repo is 5 days ahead. |
-| Brain answering a real question | live, and checkable without a key | `GET /api/v1/lastselftest` sends one fixed question through the chain server-side, at most once an hour, and returns the saved result: model that answered, time taken, the answer itself, and whether it matched. No provider key leaves the server and the endpoint cannot be used to burn quota. |
+| Gateway | **live** at https://zama-assistant.vercel.app | `GET /api/v1/health` -> 200, `service: zama-ai-gateway`, `auto_switch: true`, 6 providers, every one `configured: true`. Deployed build after 29 Dec 2026: `version.txt` = `zama-assistant 2026-12-29T06:13:53Z 8380b2e`. |
+| Brain answering a real question | live, checkable without a key | `GET /api/v1/lastselftest` sends one fixed question through the chain server-side, at most once an hour, and returns the saved result: model that answered, time taken, the answer itself, and whether it matched. No provider key leaves the server and the endpoint cannot be used to burn quota. |
 | Tools returning real data | 4 of 4 work, checked 29 Dec | country: `GET countriesnow .../capital/q?country=India` -> 200 in 278 ms, New Delhi (the old POST route had started answering 301, which is fixed). weather: open-meteo -> 200 in 1.19 s, Akbarpur 22.4 C, fog, humidity 75%, wind 6.8 km/h. quran: 200, real 2:255 text (Asad). web_search: live results. |
 | Brain choosing a tool by itself, then answering from its data | built; proved once on 28 Dec in a local run | "Akbarpur UP me abhi mausam kaisa hai?" -> the model chose `weather` itself, the tool opened api.open-meteo.com (HTTP 200, 22.4 C), and the answer quoted that temperature. The same path is served live at `POST /api/v1/agent` behind the gateway key (401 without one). |
 | Registry (every project's live state, PULL model) | separate service, **not connected** | the Work Hub reads each site's own version/stamp. Nothing in this repo reads or writes it. |
+
+
+## Where the live code actually comes from
+
+The Vercel project `zama-assistant` deploys the **private** repo `mohammadzama111/zama-assistant-app`
+(root directory `site/`), not this one. This public repo is the readable copy of the same code, and
+the 28 Dec agent work sat here for a day without ever reaching the live site - it was ported into
+`zama-assistant-app` on 29 Dec and deployed from there.
 
 ## What is not there
 

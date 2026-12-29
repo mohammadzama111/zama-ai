@@ -73,11 +73,6 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   const path = String(req.url || '').split('?')[0];
   if (req.method === 'GET' && /\/health$/.test(path)) return res.status(200).json({ ok: true, service: 'zama-ai-gateway', auto_switch: true, order: ORDER, providers: await status() });
-  /* Public self-test: proof that the brain really answers, with no key handed to anyone and no
-     provider key leaving the server. It runs the chain at most once an hour (a Redis lock), saves
-     the result, and every other call just reads that saved result - so a caller cannot use it to
-     burn quota. */
-  if (req.method === 'GET' && /\/lastselftest$/.test(path)) return lastSelfTest(res);
   const who = await whoami(req);
   if (!who) return res.status(401).json({ error: { message: 'invalid_key', type: 'auth' } });
   if (/\/admin\/keys$/.test(path)) { if (!who.master) return res.status(403).json({ error: { message: 'admin_only' } }); return admin(req, res, path); }

@@ -21,16 +21,21 @@ async function hit(url, opts = {}, ms = 9000) {
 
 const enc = encodeURIComponent;
 
-/* ---- countriesnow: capital, currency, population for a country ---- */
+/* ---- countriesnow: capital for a country ----
+   29 Dec 2026: countriesnow moved this route. POST /countries/capital now answers 301 to
+   /countries/capital/q?country=<name> and the redirect target returns nothing useful, so the tool
+   was dead. It is a plain GET on the new route now, checked the same day:
+   GET /api/v0.1/countries/capital/q?country=India -> 200 {name:India, capital:New Delhi, iso2:IN}. */
 async function country({ name }) {
   const q = String(name || '').trim();
   if (!q) return { ok: false, error: 'name_required' };
-  const r = await hit(`https://countriesnow.space/api/v0.1/countries/capital`, {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ country: q })
-  });
+  const r = await hit(`https://countriesnow.space/api/v0.1/countries/capital/q?country=${enc(q)}`);
   const d = r.json;
-  if (!r.ok || !d || d.error) return { url: r.url, status: r.status, ok: false, error: 'not_found', text: (r.text || '').slice(0, 200) };
-  return { url: r.url, status: r.status, ok: true, data: { country: q, capital: d.data && d.data.capital, iso2: d.data && d.data.iso2 }, preview: `${q} ki capital ${d.data && d.data.capital}` };
+  const row = d && d.data;
+  if (!r.ok || !d || d.error || !row) return { url: r.url, status: r.status, ok: false, error: 'not_found', text: (r.text || '').slice(0, 200) };
+  const capital = row.capital || (Array.isArray(row.capital) ? row.capital[0] : null);
+  if (!capital) return { url: r.url, status: r.status, ok: false, error: 'no_capital', text: (r.text || '').slice(0, 200) };
+  return { url: r.url, status: r.status, ok: true, data: { country: row.name || q, capital, iso2: row.iso2 || null }, preview: `${row.name || q} ki capital ${capital}` };
 }
 
 /* ---- open-meteo: current weather for a place name (geocode first, both free, no key) ---- */

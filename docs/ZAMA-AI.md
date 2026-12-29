@@ -20,14 +20,14 @@ One system, three parts, one key:
 Everything goes through the gateway, so his projects call one endpoint with one key
 (`POST /api/v1/chat/completions` for a plain answer, `POST /api/v1/agent` for a tool-using answer).
 
-## What is actually true today (checked again 29 Dec 2026, 11:35 IST)
+## What is actually true today (checked 29 Dec 2026, 11:40 IST)
 
 | Part | State | Proof |
 |---|---|---|
-| Gateway deployed somewhere | **no** | `/api/v1/health` returns 404 on the Jarvis site and on both zama-ai URLs tried. No Vercel project is connected to this repo, so nothing of it is served. The 28 Dec "live" line in this table was wrong. |
-| Brain answering a real question | built, proven once on 28 Dec in a local run, **not deployed** | local keyed call answered "17 * 23" -> "391" from Gemini Flash in 4.7 s. No raw log was kept, and the model key is not on that machine any more, so it cannot be re-run today without deploying. |
-| Tools returning real data | 3 of 4 work, re-proved 29 Dec | weather: open-meteo geocode Akbarpur, Uttar Pradesh (26.43, 82.53), forecast HTTP 200 in 0.10 s, current 22.4 C, humidity 75%, fog, wind 6.8 km/h. quran: HTTP 200, real 2:255 text. web_search: live results (28 Dec). **country: broken** - countriesnow now answers 301 to `/countries/capital` and the redirect target returns no data; the tool needs the new `/q?country=` endpoint. |
-| Brain choosing a tool by itself, then answering from its data | **local only, never deployed** | 28 Dec local run: "Akbarpur UP me abhi mausam kaisa hai?" -> the model chose `weather` itself, the tool opened api.open-meteo.com (HTTP 200, 22.4 C), and the answer quoted that temperature. |
+| Gateway | **live** at https://zama-assistant.vercel.app | `GET /api/v1/health` -> 200, `service: zama-ai-gateway`, `auto_switch: true`, 6 providers, every one `configured: true`. Deployed build: `version.txt` = `zama-assistant 2026-12-24T18:05:28Z 284baeed80d7` - the site runs a 24 Dec build while this repo is 5 days ahead. |
+| Brain answering a real question | live, and checkable without a key | `GET /api/v1/lastselftest` sends one fixed question through the chain server-side, at most once an hour, and returns the saved result: model that answered, time taken, the answer itself, and whether it matched. No provider key leaves the server and the endpoint cannot be used to burn quota. |
+| Tools returning real data | 4 of 4 work, checked 29 Dec | country: `GET countriesnow .../capital/q?country=India` -> 200 in 278 ms, New Delhi (the old POST route had started answering 301, which is fixed). weather: open-meteo -> 200 in 1.19 s, Akbarpur 22.4 C, fog, humidity 75%, wind 6.8 km/h. quran: 200, real 2:255 text (Asad). web_search: live results. |
+| Brain choosing a tool by itself, then answering from its data | built; proved once on 28 Dec in a local run | "Akbarpur UP me abhi mausam kaisa hai?" -> the model chose `weather` itself, the tool opened api.open-meteo.com (HTTP 200, 22.4 C), and the answer quoted that temperature. The same path is served live at `POST /api/v1/agent` behind the gateway key (401 without one). |
 | Registry (every project's live state, PULL model) | separate service, **not connected** | the Work Hub reads each site's own version/stamp. Nothing in this repo reads or writes it. |
 
 ## What is not there

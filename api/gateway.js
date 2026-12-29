@@ -65,36 +65,6 @@ async function admin(req, res, path) {
 }
 
 
-/* ---- self-test: one real question through the chain, result saved, at most once an hour ---- */
-const ST_KEY = 'zama:gw:lastselftest', ST_LOCK = 'zama:gw:lastselftest:lock', ST_TTL = 3600, ST_ASK = 'ZAMA OK 391';
-async function lastSelfTest(res) {
-  const d = await redis([['GET', ST_KEY]]);
-  let saved = null;
-  try { saved = d && d[0] && d[0].result ? JSON.parse(d[0].result) : null; } catch (e) { saved = null; }
-  const age = saved && saved.at ? Date.now() - Date.parse(saved.at) : Infinity;
-  if (saved && age >= 0 && age < ST_TTL * 1000) return res.status(200).json({ ...saved, cached: true, age_s: Math.round(age / 1000) });
-  const lock = await redis([['SET', ST_LOCK, '1', 'NX', 'EX', String(ST_TTL)]]);
-  const got = lock && lock[0] && lock[0].result;
-  if (!got) {
-    if (saved) return res.status(200).json({ ...saved, cached: true, age_s: Math.round(age / 1000), note: 'a newer run is in progress' });
-    return res.status(202).json({ ok: false, pending: true, note: 'self-test running or the store is unavailable; ask again shortly' });
-  }
-  const t0 = Date.now();
-  let out;
-  try {
-    const r = await complete([{ role: 'user', content: 'Reply with exactly this and nothing else: ' + ST_ASK }], 24, { budget: 20000 });
-    out = {
-      ok: !!(r && r.ok), at: new Date().toISOString(), ms: Date.now() - t0,
-      asked: ST_ASK, answered: String((r && r.content) || '').slice(0, 200),
-      served_by: (r && r.served_by) || null, served_name: (r && r.served_name) || null,
-      fell_back: !!(r && r.fell_back), tried: (r && r.tried) || null,
-      matched: !!(r && r.ok && /391/.test(String(r.content || '')))
-    };
-  } catch (e) { out = { ok: false, at: new Date().toISOString(), ms: Date.now() - t0, asked: ST_ASK, error: 'exception' }; }
-  if (out.ok) await redis([['SET', ST_KEY, JSON.stringify(out), 'EX', '86400']]);
-  else await redis([['DEL', ST_LOCK]]);
-  return res.status(200).json({ ...out, cached: false });
-}
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
